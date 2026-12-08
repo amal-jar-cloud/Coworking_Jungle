@@ -20,7 +20,7 @@ import { Activity, Reservation, Resource } from '../core/models';
           {{ auth.isAdmin() ? "Today's overview of all bookings and resources." : "Today's overview of your bookings." }}
         </p>
       </div>
-      <a routerLink="/"><button class="primary">Browse resources</button></a>
+      <a routerLink="/"><button class="primary">Browse spots</button></a>
     </div>
 
     @if (error()) { <p class="error-text">{{ error() }}</p> }
@@ -30,7 +30,7 @@ import { Activity, Reservation, Resource } from '../core/models';
         @if (auth.isAdmin()) {
           <span class="tile-label">Bookings today</span>
           <span class="tile-num">{{ stats().today }}</span>
-          <span class="tile-sub">across all resources</span>
+          <span class="tile-sub">across all spots</span>
         } @else {
           <span class="tile-label">Next booking</span>
           @if (stats().next; as n) {
@@ -38,7 +38,7 @@ import { Activity, Reservation, Resource } from '../core/models';
             <span class="tile-sub">{{ n.startTime | date:'EEE dd MMM, HH:mm' }}</span>
           } @else {
             <span class="tile-num small">Nothing planned</span>
-            <span class="tile-sub">Book a resource to get started</span>
+            <span class="tile-sub">Book a spot to get started</span>
           }
         }
       </div>
@@ -109,7 +109,7 @@ import { Activity, Reservation, Resource } from '../core/models';
           <thead>
             <tr>
               @if (auth.isAdmin()) { <th>Member</th> }
-              <th>Resource</th><th>From</th><th>To</th><th>Status</th>
+              <th>Spot</th><th>From</th><th>To</th><th>Status</th>
             </tr>
           </thead>
           <tbody>

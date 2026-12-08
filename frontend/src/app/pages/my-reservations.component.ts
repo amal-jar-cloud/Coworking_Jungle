@@ -11,15 +11,15 @@ import { Reservation } from '../core/models';
   selector: 'app-my-reservations',
   imports: [DatePipe, RouterLink],
   template: `
-    <h1>My reservations</h1>
+    <h1>My bookings</h1>
     @if (message()) { <p class="error-text">{{ message() }}</p> }
 
     @if (mine().length === 0) {
-      <p class="muted">No reservations yet. <a routerLink="/">Browse resources</a></p>
+      <p class="muted">No bookings yet. <a routerLink="/">Browse spots</a></p>
     } @else {
       <table>
         <thead>
-          <tr><th>#</th><th>Resource</th><th>From</th><th>To</th><th>Status</th><th></th></tr>
+          <tr><th>#</th><th>Spot</th><th>From</th><th>To</th><th>Status</th><th></th></tr>
         </thead>
         <tbody>
           @for (b of mine(); track b.id) {

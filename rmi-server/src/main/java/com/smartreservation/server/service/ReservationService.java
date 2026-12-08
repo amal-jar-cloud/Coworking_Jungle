@@ -1,6 +1,8 @@
 package com.smartreservation.server.service;
 
 import com.smartreservation.common.dto.CreateReservationCommand;
+import com.smartreservation.common.enums.UserCategory;
+import com.smartreservation.common.rules.CategoryRules;
 import com.smartreservation.common.dto.ReservationDto;
 import com.smartreservation.common.enums.ReservationStatus;
 import com.smartreservation.common.exception.InvalidReservationException;
@@ -14,6 +16,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -88,14 +91,27 @@ public class ReservationService {
 
         // Step 2: the user must exist, and we need the name for the returned DTO.
         String userName = null;
-        try (PreparedStatement ps = c.prepareStatement("SELECT full_name FROM users WHERE id = ?")) {
+        UserCategory category = null;
+        try (PreparedStatement ps = c.prepareStatement("SELECT full_name, category FROM users WHERE id = ?")) {
             ps.setLong(1, cmd.userId());
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
                     throw new UserNotFoundException("User " + cmd.userId() + " does not exist");
                 }
                 userName = rs.getString(1);
+                category = UserCategory.valueOf(rs.getString(2));
             }
+        }
+
+        // Step 3a: category rules (length and booking window).
+        CategoryRules rules = CategoryRules.of(category);
+        if (Duration.between(cmd.startTime(), cmd.endTime()).toMinutes() > rules.maxHours() * 60L) {
+            throw new InvalidReservationException(category.name().toLowerCase()
+                    + " bookings are limited to " + rules.maxHours() + " hours at a time");
+        }
+        if (cmd.startTime().isAfter(Instant.now().plus(rules.advanceDays(), ChronoUnit.DAYS))) {
+            throw new InvalidReservationException(category.name().toLowerCase()
+                    + " members can book up to " + rules.advanceDays() + " days ahead");
         }
 
         // Step 3: capacity check. The lock is held, so this sees every committed booking.

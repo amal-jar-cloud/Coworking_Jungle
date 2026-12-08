@@ -18,6 +18,7 @@
     <module>rmi-client</module>
     <module>backend-api</module>
     <module>notification-service</module>
+    <module>soap-service</module>
   </modules>
 
   <properties>

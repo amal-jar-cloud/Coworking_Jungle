@@ -11,14 +11,18 @@ import { errorText } from '../core/errors';
     <section class="card narrow">
       <h2>Create an account</h2>
       <label>Full name <input [(ngModel)]="fullName" /></label>
-      <label>Email <input type="email" [(ngModel)]="email" /></label>
+      <label>Personal email <input type="email" [(ngModel)]="email" /></label>
       <label>I am a
         <select [(ngModel)]="category">
           <option value="STUDENT">Student</option>
-          <option value="STAFF">Staff (teacher or researcher)</option>
-          <option value="ADMINISTRATION">Administration</option>
+          <option value="FREELANCER">Freelancer</option>
+          <option value="EXTERNAL_MEMBER">External member</option>
         </select>
       </label>
+      @if (category === 'STUDENT') {
+        <label>University email <input type="email" [(ngModel)]="universityEmail" placeholder="name@uvt.tn" /></label>
+        <p class="muted">Students need a university email as well as a personal one.</p>
+      }
       <label>Password (8 characters or more) <input type="password" [(ngModel)]="password" /></label>
       <label>Confirm password <input type="password" [(ngModel)]="confirm" /></label>
       @if (error()) { <p class="error-text">{{ error() }}</p> }
@@ -34,6 +38,7 @@ export class RegisterComponent {
   fullName = '';
   email = '';
   category = 'STUDENT';
+  universityEmail = '';
   password = '';
   confirm = '';
   error = signal('');
@@ -41,13 +46,22 @@ export class RegisterComponent {
 
   submit(): void {
     if (!this.fullName.trim()) return this.error.set('Please enter your name.');
-    if (!this.email.includes('@')) return this.error.set('Please enter a valid email.');
+    if (!this.email.includes('@')) return this.error.set('Please enter a valid personal email.');
+    if (this.category === 'STUDENT' && !this.universityEmail.includes('@')) {
+      return this.error.set('Students need a university email address.');
+    }
     if (this.password.length < 8) return this.error.set('Password must be at least 8 characters.');
     if (this.password !== this.confirm) return this.error.set('Passwords do not match.');
 
     this.busy.set(true);
     this.error.set('');
-    this.auth.register(this.fullName.trim(), this.email.trim(), this.password, this.category).subscribe({
+    this.auth.register(
+      this.fullName.trim(),
+      this.email.trim(),
+      this.password,
+      this.category,
+      this.universityEmail.trim(),
+    ).subscribe({
       next: () => this.router.navigateByUrl('/dashboard'),
       error: e => {
         this.busy.set(false);

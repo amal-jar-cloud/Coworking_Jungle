@@ -32,12 +32,14 @@ public class UserService {
         // The role is never taken from the caller: every new account is a USER.
         try (Connection c = Database.connect();
              PreparedStatement ps = c.prepareStatement(
-                     "INSERT INTO users (email, password_hash, full_name, category)"
-                             + " VALUES (?, ?, ?, ?) RETURNING id, role")) {
+                     "INSERT INTO users (email, password_hash, full_name, category, university_email)"
+                             + " VALUES (?, ?, ?, ?, ?) RETURNING id, role")) {
             ps.setString(1, email);
             ps.setString(2, cmd.passwordHash());
             ps.setString(3, fullName);
             ps.setString(4, category.name());
+            ps.setString(5, cmd.universityEmail() == null || cmd.universityEmail().isBlank()
+                    ? null : cmd.universityEmail().trim().toLowerCase(Locale.ROOT));
             try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
                 return new UserDto(rs.getLong("id"), email, fullName, UserRole.valueOf(rs.getString("role")));
