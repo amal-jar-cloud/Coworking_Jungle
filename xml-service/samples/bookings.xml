@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cb:bookings xmlns:cb="http://coworkingjungle.com/xml/booking">
+    <cb:booking>
+        <cb:id>7</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Amal</cb:userName>
+        <cb:startTime>2026-12-01T15:39:00Z</cb:startTime>
+        <cb:endTime>2026-12-01T16:39:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>Booked via RMI client</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>14</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Amal</cb:userName>
+        <cb:startTime>2026-12-10T10:00:00Z</cb:startTime>
+        <cb:endTime>2026-12-10T11:00:00Z</cb:endTime>
+        <cb:status>CANCELLED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>REST test</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>30</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Hope</cb:userName>
+        <cb:startTime>2026-12-20T10:00:00Z</cb:startTime>
+        <cb:endTime>2026-12-20T11:00:00Z</cb:endTime>
+        <cb:status>CANCELLED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>Hope test</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>49</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Amal</cb:userName>
+        <cb:startTime>2026-12-03T20:04:00Z</cb:startTime>
+        <cb:endTime>2026-12-03T21:04:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>Booked via RMI client</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>50</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Amal</cb:userName>
+        <cb:startTime>2026-12-07T23:06:00Z</cb:startTime>
+        <cb:endTime>2026-12-08T00:06:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>Booked via RMI client</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>51</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Amal</cb:userName>
+        <cb:startTime>2026-12-08T09:10:00Z</cb:startTime>
+        <cb:endTime>2026-12-08T10:10:00Z</cb:endTime>
+        <cb:status>CANCELLED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>Booked via RMI client</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>52</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Amal</cb:userName>
+        <cb:startTime>2026-12-08T19:23:00Z</cb:startTime>
+        <cb:endTime>2026-12-08T20:23:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>Booked via RMI client</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>53</cb:id>
+        <cb:resourceId>22</cb:resourceId>
+        <cb:resourceName>Lab 2</cb:resourceName>
+        <cb:userName>Hope</cb:userName>
+        <cb:startTime>2026-12-05T10:00:00Z</cb:startTime>
+        <cb:endTime>2026-12-05T11:00:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>traveaux pratiques</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>54</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Hope</cb:userName>
+        <cb:startTime>2026-12-06T19:24:00Z</cb:startTime>
+        <cb:endTime>2026-12-06T21:26:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>online course</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>55</cb:id>
+        <cb:resourceId>7</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Hope</cb:userName>
+        <cb:startTime>2026-12-04T20:44:00Z</cb:startTime>
+        <cb:endTime>2026-12-04T21:44:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>cours de music</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>56</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Hope</cb:userName>
+        <cb:startTime>2026-12-27T08:29:00Z</cb:startTime>
+        <cb:endTime>2026-12-27T14:34:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>ai fundamentals</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>57</cb:id>
+        <cb:resourceId>22</cb:resourceId>
+        <cb:resourceName>Lab 2</cb:resourceName>
+        <cb:userName>ahmed</cb:userName>
+        <cb:startTime>2026-12-25T08:15:00Z</cb:startTime>
+        <cb:endTime>2026-12-25T09:31:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>tp chimie</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>58</cb:id>
+        <cb:resourceId>7</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>ahmed</cb:userName>
+        <cb:startTime>2027-01-03T09:15:00Z</cb:startTime>
+        <cb:endTime>2027-01-03T14:15:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>ai fundamentals bootcamp</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>62</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>amel</cb:userName>
+        <cb:startTime>2027-01-10T10:00:00Z</cb:startTime>
+        <cb:endTime>2027-01-10T12:00:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>management workshop </cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>66</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Member One</cb:userName>
+        <cb:startTime>2026-12-24T10:00:00Z</cb:startTime>
+        <cb:endTime>2026-12-24T11:00:00Z</cb:endTime>
+        <cb:status>CANCELLED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>Private meeting</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>67</cb:id>
+        <cb:resourceId>6</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>member1</cb:userName>
+        <cb:startTime>2027-01-09T07:15:00Z</cb:startTime>
+        <cb:endTime>2027-01-09T11:15:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>work online call</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>73</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Amal</cb:userName>
+        <cb:startTime>2026-12-11T12:58:00Z</cb:startTime>
+        <cb:endTime>2026-12-11T13:58:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>Booked via RMI client</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>74</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Amal</cb:userName>
+        <cb:startTime>2026-12-11T12:58:00Z</cb:startTime>
+        <cb:endTime>2026-12-11T13:58:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>Booked via RMI client</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>75</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Amal</cb:userName>
+        <cb:startTime>2026-12-11T13:05:00Z</cb:startTime>
+        <cb:endTime>2026-12-11T14:05:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>Booked via RMI client</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>76</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Amal</cb:userName>
+        <cb:startTime>2026-12-11T13:05:00Z</cb:startTime>
+        <cb:endTime>2026-12-11T14:05:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>Booked via RMI client</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>77</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Member One</cb:userName>
+        <cb:startTime>2027-02-01T10:00:00Z</cb:startTime>
+        <cb:endTime>2027-02-01T11:00:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>8</cb:seats>
+        <cb:purpose>Capacity test</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>78</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Member One</cb:userName>
+        <cb:startTime>2027-02-01T10:00:00Z</cb:startTime>
+        <cb:endTime>2027-02-01T11:00:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>2</cb:seats>
+        <cb:purpose>Fits</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>79</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Amal</cb:userName>
+        <cb:startTime>2026-12-11T14:53:00Z</cb:startTime>
+        <cb:endTime>2026-12-11T15:53:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>Booked via RMI client</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>80</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Amal</cb:userName>
+        <cb:startTime>2026-12-11T14:53:00Z</cb:startTime>
+        <cb:endTime>2026-12-11T15:53:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>Booked via RMI client</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>112</cb:id>
+        <cb:resourceId>44</cb:resourceId>
+        <cb:resourceName>Meeting Room B</cb:resourceName>
+        <cb:userName>amel</cb:userName>
+        <cb:startTime>2026-12-07T09:00:00Z</cb:startTime>
+        <cb:endTime>2026-12-07T12:00:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>2</cb:seats>
+        <cb:purpose>Master Class</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>113</cb:id>
+        <cb:resourceId>44</cb:resourceId>
+        <cb:resourceName>Meeting Room B</cb:resourceName>
+        <cb:userName>Amal Belhaj</cb:userName>
+        <cb:startTime>2026-12-07T09:00:00Z</cb:startTime>
+        <cb:endTime>2026-12-07T12:00:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>MasterClass</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>149</cb:id>
+        <cb:resourceId>5</cb:resourceId>
+        <cb:resourceName>Meeting Room A</cb:resourceName>
+        <cb:userName>Student Two</cb:userName>
+        <cb:startTime>2026-12-09T08:00:00Z</cb:startTime>
+        <cb:endTime>2026-12-09T16:00:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>Full day</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>160</cb:id>
+        <cb:resourceId>81</cb:resourceId>
+        <cb:resourceName>Hot Desk A1</cb:resourceName>
+        <cb:userName>Hope</cb:userName>
+        <cb:startTime>2026-12-09T10:00:00Z</cb:startTime>
+        <cb:endTime>2026-12-09T11:00:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>?</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>161</cb:id>
+        <cb:resourceId>81</cb:resourceId>
+        <cb:resourceName>Hot Desk A1</cb:resourceName>
+        <cb:userName>Student Two</cb:userName>
+        <cb:startTime>2026-12-09T11:00:00Z</cb:startTime>
+        <cb:endTime>2026-12-09T12:00:00Z</cb:endTime>
+        <cb:status>CANCELLED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>?</cb:purpose>
+    </cb:booking>
+    <cb:booking>
+        <cb:id>162</cb:id>
+        <cb:resourceId>81</cb:resourceId>
+        <cb:resourceName>Hot Desk A1</cb:resourceName>
+        <cb:userName>Member Two</cb:userName>
+        <cb:startTime>2026-12-09T11:00:00Z</cb:startTime>
+        <cb:endTime>2026-12-09T12:00:00Z</cb:endTime>
+        <cb:status>CONFIRMED</cb:status>
+        <cb:seats>1</cb:seats>
+        <cb:purpose>?</cb:purpose>
+    </cb:booking>
+</cb:bookings>
