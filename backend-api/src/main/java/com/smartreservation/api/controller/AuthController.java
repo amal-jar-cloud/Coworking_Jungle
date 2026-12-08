@@ -10,12 +10,17 @@ import com.smartreservation.client.UserClient;
 import com.smartreservation.common.dto.RegisterUserCommand;
 import com.smartreservation.common.dto.UserCredentialsDto;
 import com.smartreservation.common.dto.UserDto;
+import com.smartreservation.common.enums.UserCategory;
 import com.smartreservation.common.enums.UserRole;
+import com.smartreservation.common.exception.InvalidRequestException;
 import com.smartreservation.common.exception.SrmsException;
 import com.smartreservation.common.exception.UserNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.util.EnumSet;
 import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,6 +33,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
+
+    /** The only categories a visitor may choose at sign-up. Everything else is set by an operator. */
+    private static final Set<UserCategory> SIGNUP_CATEGORIES =
+            EnumSet.of(UserCategory.STUDENT, UserCategory.FREELANCER, UserCategory.EXTERNAL_MEMBER);
+
+    private static final String UNIVERSITY_DOMAIN =
+            System.getenv().getOrDefault("SRMS_UNIVERSITY_DOMAIN", "uvt.tn").toLowerCase(Locale.ROOT);
+
+    /** Accepts the domain itself or any subdomain, for example user@uvt.tn or user@us.uvt.tn. */
+    private static final Pattern UNIVERSITY_EMAIL =
+            Pattern.compile("^[^@\\s]+@([a-z0-9-]+\\.)*" + Pattern.quote(UNIVERSITY_DOMAIN) + "$");
 
     private final UserClient users;
     private final PasswordEncoder passwordEncoder;
@@ -42,9 +58,21 @@ public class AuthController {
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public AuthResponse register(@Valid @RequestBody RegisterRequest request) throws SrmsException {
+        UserCategory category = request.category();
+        if (!SIGNUP_CATEGORIES.contains(category)) {
+            throw new InvalidRequestException("This category is assigned by the coworking space, not at sign-up");
+        }
+        String universityEmail = request.universityEmail() == null
+                ? "" : request.universityEmail().trim().toLowerCase(Locale.ROOT);
+        if (category == UserCategory.STUDENT && !UNIVERSITY_EMAIL.matcher(universityEmail).matches()) {
+            throw new InvalidRequestException(
+                    "Students need a university email ending in @" + UNIVERSITY_DOMAIN);
+        }
+
         String email = normalise(request.email());
         UserDto created = users.register(new RegisterUserCommand(
-                email, passwordEncoder.encode(request.password()), request.fullName().trim(), request.category()));
+                email, passwordEncoder.encode(request.password()), request.fullName().trim(),
+                category, universityEmail));
         return response(created.id(), created.email(), created.fullName(), created.role().name());
     }
 

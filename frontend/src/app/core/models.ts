@@ -28,7 +28,7 @@ export interface AuthResponse {
   role: string;
 }
 
-export type UserCategory = 'STUDENT' | 'STAFF' | 'ADMINISTRATION';
+export type UserCategory = 'STUDENT' | 'FREELANCER' | 'EXTERNAL_MEMBER' | 'PROFESSOR' | 'STAFF' | 'OWNER';
 
 export interface Activity {
   reservationId: number;

@@ -48,3 +48,7 @@ END $$;
 
 -- Replaced by the seat count in code: the exclusion constraint would forbid any shared booking.
 ALTER TABLE reservations DROP CONSTRAINT IF EXISTS no_double_booking;
+-- Categories: the old ADMINISTRATION becomes OWNER, and owners are administrators.
+-- Only rows still holding ADMINISTRATION are touched, so this is effectively one-time.
+UPDATE users SET category = 'OWNER', role = 'ADMIN' WHERE category = 'ADMINISTRATION';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS university_email VARCHAR(255);

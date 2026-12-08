@@ -9,12 +9,12 @@ import { AuthService } from './core/auth.service';
     <div [class.shell]="auth.isLoggedIn()">
       @if (auth.isLoggedIn()) {
         <aside class="sidebar">
-          <a routerLink="/dashboard" class="logo"><span class="logo-mark">&#9632;</span> Smart Reservation</a>
+          <a routerLink="/dashboard" class="logo"><span class="logo-mark">&#9632;</span> Coworking Jungle</a>
 
           <nav class="side-nav">
             <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
-            <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Resources</a>
-            <a routerLink="/reservations" routerLinkActive="active">My reservations</a>
+            <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Spots</a>
+            <a routerLink="/reservations" routerLinkActive="active">My bookings</a>
             @if (auth.isAdmin()) {
               <a routerLink="/admin" routerLinkActive="active">Admin</a>
             }
@@ -37,9 +37,9 @@ import { AuthService } from './core/auth.service';
         </aside>
       } @else {
         <header class="top">
-          <a routerLink="/" class="brand">Smart Reservation</a>
+          <a routerLink="/" class="brand">Coworking Jungle</a>
           <nav>
-            <a routerLink="/">Resources</a>
+            <a routerLink="/">Spots</a>
             <a routerLink="/login">Log in</a>
             <a routerLink="/register">Sign up</a>
           </nav>

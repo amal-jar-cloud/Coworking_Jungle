@@ -21,7 +21,7 @@ const ICONS: Record<string, string> = {
   selector: 'app-catalogue',
   imports: [FormsModule, RouterLink, DatePipe],
   template: `
-    <h1>Resources</h1>
+    <h1>Pick your spot</h1>
 
     @if (message()) {
       <p [class.error-text]="isError()" [class.ok-text]="!isError()">{{ message() }}</p>
@@ -62,7 +62,7 @@ const ICONS: Record<string, string> = {
           </div>
           <div class="muted">Capacity: {{ r.capacity }} people</div>
           @if (auth.isLoggedIn()) {
-            <button class="primary" [disabled]="r.status !== 'ACTIVE'" (click)="select(r)">Book</button>
+            <button class="primary" [disabled]="r.status !== 'ACTIVE'" (click)="select(r)">Book now</button>
           } @else {
             <a routerLink="/login">Log in to book</a>
           }
@@ -70,7 +70,7 @@ const ICONS: Record<string, string> = {
       } @empty {
         <div class="card empty">
           <div class="big">&#128269;</div>
-          <p>No resources match your filters.</p>
+          <p>No spots match your filters.</p>
           <button class="primary" (click)="clearFilters()">Clear filters</button>
         </div>
       }
@@ -83,7 +83,7 @@ const ICONS: Record<string, string> = {
         @if (freeNow() !== null) { <p class="muted">Seats free in the next hour: <strong>{{ freeNow() }}</strong></p> }
         <h3>Already booked (next 30 days)</h3>
         @if (slots().length === 0) {
-          <p class="muted">Nothing booked yet. This resource is free.</p>
+          <p class="muted">Nothing booked yet. This spot is free.</p>
         } @else {
           <ul class="slots">
             @for (s of slots(); track s.id) {
