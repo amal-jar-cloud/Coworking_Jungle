@@ -6,6 +6,7 @@ export interface Resource {
   location: string;
   capacity: number;
   status: string;
+  pricePerHour?: number;
 }
 
 export interface Reservation {
