@@ -8,7 +8,7 @@ import { catchError, map } from 'rxjs/operators';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { errorText } from '../core/errors';
-import { BookingView, Resource } from '../core/models';
+import { Amenity, BookingView, Resource } from '../core/models';
 
 /** Marker positions on the site plan, in percent of the plan box. Workspaces fill them in order. */
 const SLOTS = [
@@ -97,6 +97,12 @@ function todayString(): string {
             <li>{{ (r.pricePerHour ?? 0).toFixed(3) }} TND per hour</li>
           </ul>
 
+          <h3>Included here</h3>
+          @for (a of zoneAmenities(); track a.id) {
+            <p class="muted">{{ a.name }}</p>
+          } @empty {
+            <p class="muted">No amenities listed.</p>
+          }
           <h3>Booked on this day</h3>
           @if (slotsToday().length === 0) {
             <p class="muted">Nothing booked on this day.</p>
@@ -142,6 +148,15 @@ function todayString(): string {
             <input type="number" min="1" [(ngModel)]="seats" />
           </label>
         </div>
+        <div class="addons">
+          <span class="muted">Add-ons (optional, priced in TND)</span>
+          @for (a of amenities(); track a.id) {
+            <label class="chk">
+              <input type="checkbox" [checked]="chosen().includes(a.id)" (change)="toggleAmenity(a.id)" />
+              {{ a.name }} &middot; {{ a.price.toFixed(3) }} TND
+            </label>
+          }
+        </div>
         <label>Purpose
           <input [(ngModel)]="purpose" placeholder="e.g. Design sprint" />
         </label>
@@ -174,6 +189,9 @@ export class CatalogueComponent {
   seatsFree = signal<Record<number, number>>({});
   selected = signal<Resource | null>(null);
   slotsToday = signal<BookingView[]>([]);
+  amenities = signal<Amenity[]>([]);
+  zoneAmenities = signal<Amenity[]>([]);
+  chosen = signal<number[]>([]);
   typeFilter = signal('ALL');
   message = signal('');
   isError = signal(false);
@@ -197,9 +215,15 @@ export class CatalogueComponent {
   freeCount = computed(() => this.resources().filter(r => this.stateOf(r) === 'free').length);
 
   constructor() {
+    this.api.amenities().subscribe({ next: a => this.amenities.set(a), error: () => this.amenities.set([]) });
     timer(0, 5000)
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.load());
+  }
+
+  toggleAmenity(id: number): void {
+    const current = this.chosen();
+    this.chosen.set(current.includes(id) ? current.filter(x => x !== id) : [...current, id]);
   }
 
   pad(n: number): string {
@@ -217,7 +241,10 @@ export class CatalogueComponent {
 
   total(): number {
     const r = this.selected();
-    return r ? (r.pricePerHour ?? 0) * this.duration() * Math.max(1, Number(this.seats) || 1) : 0;
+    if (!r) return 0;
+    const base = (r.pricePerHour ?? 0) * this.duration() * Math.max(1, Number(this.seats) || 1);
+    const addOns = this.amenities().filter(a => this.chosen().includes(a.id)).reduce((s, a) => s + a.price, 0);
+    return base + addOns;
   }
 
   stateOf(r: Resource): 'free' | 'taken' | 'selected' {
@@ -234,6 +261,7 @@ export class CatalogueComponent {
 
   select(r: Resource): void {
     this.selected.set(r);
+    this.api.resourceAmenities(r.id).subscribe({ next: a => this.zoneAmenities.set(a), error: () => this.zoneAmenities.set([]) });
     this.say(this.stateOf(r) === 'taken' ? 'This spot has no free seats for the chosen time.' : '', true);
     this.loadSlots(r.id);
   }

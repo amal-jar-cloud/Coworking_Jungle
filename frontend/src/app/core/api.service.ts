@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Activity, BookingView, Reservation, Resource } from './models';
+import { Activity, Amenity, BookingView, Reservation, Resource } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -16,6 +16,14 @@ export class ApiService {
 
   setResourceStatus(id: number, status: string) {
     return this.http.patch<Resource>(`/api/resources/${id}/status`, null, { params: { status } });
+  }
+
+  amenities() {
+    return this.http.get<Amenity[]>('/api/amenities');
+  }
+
+  resourceAmenities(id: number) {
+    return this.http.get<Amenity[]>(`/api/resources/${id}/amenities`);
   }
 
   myReservations() {

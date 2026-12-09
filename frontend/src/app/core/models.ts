@@ -51,3 +51,9 @@ export interface BookingView {
   purpose: string | null;
   mine: boolean;
 }
+export interface Amenity {
+  id: number;
+  name: string;
+  price: number;
+  icon: string | null;
+}
