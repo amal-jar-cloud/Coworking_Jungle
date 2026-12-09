@@ -51,3 +51,11 @@ export interface BookingView {
   purpose: string | null;
   mine: boolean;
 }
+
+/** An add-on or included amenity. price is in TND; 0 means included. */
+export interface Amenity {
+  id: number;
+  name: string;
+  price: number;
+  icon: string | null;
+}
