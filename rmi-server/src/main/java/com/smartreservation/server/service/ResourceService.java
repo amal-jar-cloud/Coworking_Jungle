@@ -7,8 +7,10 @@ import com.smartreservation.common.enums.ResourceStatus;
 import com.smartreservation.common.enums.ResourceType;
 import com.smartreservation.common.exception.InvalidRequestException;
 import com.smartreservation.common.exception.ResourceNotFoundException;
+import com.smartreservation.common.exception.ResourceUnavailableException;
 import com.smartreservation.common.exception.SrmsException;
 import com.smartreservation.server.db.Database;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -16,11 +18,11 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Resource catalogue. Filters are added to the SQL only when they are set, using bound parameters. */
+/** Workspace catalogue. Filters are added to the SQL only when they are set, using bound parameters. */
 public class ResourceService {
 
     private static final String SELECT_RESOURCE =
-            "SELECT id, name, type, description, location, capacity, status FROM resources";
+            "SELECT id, name, type, description, location, capacity, status, price_per_hour FROM resources";
 
     public List<ResourceDto> search(ResourceSearchCriteria c) throws SrmsException {
         StringBuilder sql = new StringBuilder(SELECT_RESOURCE).append(" WHERE TRUE");
@@ -74,8 +76,8 @@ public class ResourceService {
         long id;
         try (Connection conn = Database.connect();
              PreparedStatement ps = conn.prepareStatement(
-                     "INSERT INTO resources (name, type, description, location, capacity, status)"
-                             + " VALUES (?, ?, ?, ?, ?, ?) RETURNING id")) {
+                     "INSERT INTO resources (name, type, description, location, capacity, status, price_per_hour)"
+                             + " VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id")) {
             bind(ps, cmd);
             try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
@@ -92,9 +94,9 @@ public class ResourceService {
         try (Connection conn = Database.connect();
              PreparedStatement ps = conn.prepareStatement(
                      "UPDATE resources SET name = ?, type = ?, description = ?, location = ?,"
-                             + " capacity = ?, status = ? WHERE id = ?")) {
+                             + " capacity = ?, status = ?, price_per_hour = ? WHERE id = ?")) {
             bind(ps, cmd);
-            ps.setLong(7, id);
+            ps.setLong(8, id);
             if (ps.executeUpdate() == 0) {
                 throw new ResourceNotFoundException("Resource " + id + " does not exist");
             }
@@ -121,6 +123,31 @@ public class ResourceService {
         return getById(id);
     }
 
+    /** Deletes a workspace that has no bookings. A workspace with bookings must be retired instead. */
+    public void delete(long id) throws SrmsException {
+        try (Connection conn = Database.connect()) {
+            try (PreparedStatement check = conn.prepareStatement(
+                    "SELECT count(*) FROM reservations WHERE resource_id = ?")) {
+                check.setLong(1, id);
+                try (ResultSet rs = check.executeQuery()) {
+                    rs.next();
+                    if (rs.getLong(1) > 0) {
+                        throw new ResourceUnavailableException("Workspace " + id
+                                + " has bookings and cannot be deleted; retire it instead");
+                    }
+                }
+            }
+            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM resources WHERE id = ?")) {
+                ps.setLong(1, id);
+                if (ps.executeUpdate() == 0) {
+                    throw new ResourceNotFoundException("Resource " + id + " does not exist");
+                }
+            }
+        } catch (SQLException e) {
+            throw dbError(e);
+        }
+    }
+
     private static void validate(ResourceUpsertCommand cmd) throws InvalidRequestException {
         if (cmd == null || !hasText(cmd.name()) || cmd.type() == null) {
             throw new InvalidRequestException("Name and type are required");
@@ -128,16 +155,21 @@ public class ResourceService {
         if (cmd.capacity() < 1) {
             throw new InvalidRequestException("Capacity must be at least 1");
         }
+        if (cmd.pricePerHour() != null && cmd.pricePerHour().signum() < 0) {
+            throw new InvalidRequestException("Price per hour cannot be negative");
+        }
     }
 
     private static void bind(PreparedStatement ps, ResourceUpsertCommand cmd) throws SQLException {
         ResourceStatus status = cmd.status() == null ? ResourceStatus.ACTIVE : cmd.status();
+        BigDecimal price = cmd.pricePerHour() == null ? BigDecimal.ZERO : cmd.pricePerHour();
         ps.setString(1, cmd.name().trim());
         ps.setString(2, cmd.type().name());
         ps.setString(3, cmd.description());
         ps.setString(4, cmd.location());
         ps.setInt(5, cmd.capacity());
         ps.setString(6, status.name());
+        ps.setBigDecimal(7, price);
     }
 
     private static List<ResourceDto> list(Connection conn, String sql, List<?> params) throws SQLException {
@@ -163,7 +195,8 @@ public class ResourceService {
                 rs.getString("description"),
                 rs.getString("location"),
                 rs.getInt("capacity"),
-                ResourceStatus.valueOf(rs.getString("status")));
+                ResourceStatus.valueOf(rs.getString("status")),
+                rs.getBigDecimal("price_per_hour"));
     }
 
     private static boolean hasText(String s) {

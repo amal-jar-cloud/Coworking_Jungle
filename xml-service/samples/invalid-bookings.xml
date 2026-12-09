@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cb:bookings xmlns:cb="http://coworkingjungle.com/xml/booking">
+  <cb:booking>
+    <cb:id>1</cb:id>
+    <cb:resourceId>81</cb:resourceId>
+    <cb:resourceName>Hot Desk A1</cb:resourceName>
+    <cb:userName>Student Two</cb:userName>
+    <cb:startTime>2026-12-09T11:00:00Z</cb:startTime>
+    <cb:endTime>2026-12-09T12:00:00Z</cb:endTime>
+    <cb:status>PENDING</cb:status>
+    <cb:seats>0</cb:seats>
+  </cb:booking>
+</cb:bookings>

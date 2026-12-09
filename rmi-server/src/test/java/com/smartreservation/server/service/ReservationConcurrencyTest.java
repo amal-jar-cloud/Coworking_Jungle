@@ -131,7 +131,7 @@ class ReservationConcurrencyTest {
 
     private static long insertResource(int capacity) throws SQLException {
         return insertReturningId(
-                "INSERT INTO resources (name, type, location, capacity) VALUES (?, 'OTHER', 'Lab', " + capacity
+                "INSERT INTO resources (name, type, location, capacity) VALUES (?, 'EVENT_SPACE', 'Lab', " + capacity
                         + ") RETURNING id",
                 "Test room " + UUID.randomUUID());
     }

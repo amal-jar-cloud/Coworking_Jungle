@@ -3,160 +3,207 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { timer } from 'rxjs';
+import { forkJoin, of, timer } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
 import { errorText } from '../core/errors';
 import { BookingView, Resource } from '../core/models';
 
-const ICONS: Record<string, string> = {
-  MEETING_ROOM: '\u{1F465}',
-  LABORATORY: '\u{1F52C}',
-  PROJECTOR: '\u{1F4FD}',
-  COMPUTER: '\u{1F4BB}',
-  OTHER: '\u{1F4E6}',
-};
+/** Marker positions on the site plan, in percent of the plan box. Workspaces fill them in order. */
+const SLOTS = [
+  { x: 22, y: 30 }, { x: 40, y: 20 }, { x: 60, y: 22 }, { x: 78, y: 32 },
+  { x: 84, y: 54 }, { x: 72, y: 74 }, { x: 52, y: 82 }, { x: 30, y: 74 },
+  { x: 16, y: 54 }, { x: 36, y: 52 }, { x: 64, y: 52 }, { x: 50, y: 64 },
+];
+
+const HOURS = Array.from({ length: 13 }, (_, i) => i + 8); // 08:00 to 20:00
+
+function pad(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function todayString(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
 
 @Component({
   selector: 'app-catalogue',
   imports: [FormsModule, RouterLink, DatePipe],
   template: `
-    <h1>Pick your spot</h1>
+    <section class="hero">
+      <div class="hero-text">
+        <span class="kicker">Coworking</span>
+        <h1>JUNGLE</h1>
+        <p>Work in the canopy.</p>
+      </div>
+      <span class="mark hero-mark">AJ</span>
+    </section>
 
     @if (message()) {
-      <p [class.error-text]="isError()" [class.ok-text]="!isError()">{{ message() }}</p>
+      <p class="banner" [class.error]="isError()">{{ message() }}</p>
     }
 
-    <div class="toolbar">
-      <input class="search" type="search" placeholder="Search by name or location"
-             [value]="query()" (input)="onSearch($event)" />
-      <label class="switch">
-        <input type="checkbox" [checked]="onlyActive()" (change)="toggleActive($event)" />
-        Available only
-      </label>
-    </div>
-
-    <div class="chips">
-      <button class="chip" [class.on]="typeFilter() === 'ALL'" (click)="typeFilter.set('ALL')">
-        All <span>{{ resources().length }}</span>
-      </button>
+    <div class="filters">
+      <button class="pill" [class.on]="typeFilter() === 'ALL'" (click)="typeFilter.set('ALL')">All</button>
       @for (t of types(); track t) {
-        <button class="chip" [class.on]="typeFilter() === t" (click)="typeFilter.set(t)">
-          {{ icon(t) }} {{ label(t) }} <span>{{ count(t) }}</span>
-        </button>
+        <button class="pill" [class.on]="typeFilter() === t" (click)="typeFilter.set(t)">{{ label(t) }}</button>
       }
     </div>
 
-    <p class="muted results">{{ visible().length }} of {{ resources().length }} resources</p>
-
-    <div class="grid">
-      @for (r of visible(); track r.id) {
-        <div class="resource" [class.selected]="selected()?.id === r.id">
-          <div class="res-top">
-            <div class="icon">{{ icon(r.type) }}</div>
-            <div class="res-info">
-              <strong>{{ r.name }}</strong>
-              <span class="muted">{{ label(r.type) }} &middot; {{ r.location }}</span>
-            </div>
-            <span class="badge" [class.green]="r.status === 'ACTIVE'" [class.gray]="r.status !== 'ACTIVE'">{{ r.status }}</span>
+    <div class="stage">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Pick your spot</h2>
+            <p class="muted">Tap a marker on the site plan</p>
           </div>
-          <div class="muted">Capacity: {{ r.capacity }} people</div>
-          @if (auth.isLoggedIn()) {
-            <button class="primary" [disabled]="r.status !== 'ACTIVE'" (click)="select(r)">Book now</button>
-          } @else {
-            <a routerLink="/login">Log in to book</a>
+        </div>
+
+        <div class="plan-map">
+          <div class="plan-hall"></div>
+          <div class="plan-pool"></div>
+          @for (p of plan(); track p.r.id) {
+            <button class="marker"
+                    [class.free]="stateOf(p.r) === 'free'"
+                    [class.taken]="stateOf(p.r) === 'taken'"
+                    [class.selected]="stateOf(p.r) === 'selected'"
+                    [style.left.%]="p.x"
+                    [style.top.%]="p.y"
+                    [title]="p.r.name"
+                    (click)="select(p.r)">{{ p.n }}</button>
+          } @empty {
+            <p class="muted plan-empty">No spots to show.</p>
           }
         </div>
-      } @empty {
-        <div class="card empty">
-          <div class="big">&#128269;</div>
-          <p>No spots match your filters.</p>
-          <button class="primary" (click)="clearFilters()">Clear filters</button>
-        </div>
-      }
+
+        <ul class="legend">
+          <li><span class="dot free"></span>Available</li>
+          <li><span class="dot selected"></span>Selected</li>
+          <li><span class="dot taken"></span>Taken</li>
+        </ul>
+        <p class="count"><strong>{{ freeCount() }}</strong> of {{ resources().length }} available for this time</p>
+      </section>
+
+      <aside class="card zone">
+        @if (selected(); as r) {
+          <span class="muted">Work zone</span>
+          <h2 class="zone-name">{{ r.name }}</h2>
+          <p class="muted">{{ label(r.type) }} &middot; {{ r.location }}</p>
+          <ul class="checks">
+            <li>Capacity {{ r.capacity }} seats</li>
+            <li>{{ freeSeatsOf(r) }} seat(s) free for this time</li>
+            <li>{{ (r.pricePerHour ?? 0).toFixed(3) }} TND per hour</li>
+          </ul>
+
+          <h3>Booked on this day</h3>
+          @if (slotsToday().length === 0) {
+            <p class="muted">Nothing booked on this day.</p>
+          } @else {
+            <ul class="slots">
+              @for (s of slotsToday(); track s.id) {
+                <li [class.mine]="s.mine">
+                  <span>{{ s.startTime | date:'HH:mm' }} - {{ s.endTime | date:'HH:mm' }}</span>
+                  <span class="muted">{{ s.mine ? 'You' : (s.bookedBy ?? 'Booked') }}</span>
+                </li>
+              }
+            </ul>
+          }
+        } @else {
+          <h2>Work zone</h2>
+          <p class="muted">Select a marker on the plan to see its details here.</p>
+        }
+      </aside>
     </div>
 
-    @if (selected(); as r) {
-      <section class="card" id="booking">
-        <h2>Book {{ r.name }}</h2>
-
-        @if (freeNow() !== null) { <p class="muted">Seats free in the next hour: <strong>{{ freeNow() }}</strong></p> }
-        <h3>Already booked (next 30 days)</h3>
-        @if (slots().length === 0) {
-          <p class="muted">Nothing booked yet. This spot is free.</p>
-        } @else {
-          <ul class="slots">
-            @for (s of slots(); track s.id) {
-              <li [class.mine]="s.mine">
-                <span>{{ s.startTime | date:'EEE dd MMM, HH:mm' }} - {{ s.endTime | date:'HH:mm' }}</span>
-                <span class="muted">{{ s.mine ? 'You' : (s.bookedBy ?? 'Booked') }}</span>
-              </li>
-            }
-          </ul>
-        }
-
+    <section class="card book-card" id="booking">
+      <div>
+        <h2>Book a spot</h2>
         <div class="form-row">
-          <label>From <input type="datetime-local" [(ngModel)]="start" /></label>
-          <label>To <input type="datetime-local" [(ngModel)]="end" /></label>
-          <label>Seats <input type="number" min="1" [(ngModel)]="seats" /></label>
-          <label class="grow">Purpose <input [(ngModel)]="purpose" placeholder="e.g. Team meeting" /></label>
+          <label>Date
+            <input type="date" [(ngModel)]="date" (change)="windowChanged()" />
+          </label>
+          <label>From
+            <select [(ngModel)]="fromH" (change)="windowChanged()">
+              @for (h of hours; track h) {
+                <option [ngValue]="h">{{ pad(h) }}:00</option>
+              }
+            </select>
+          </label>
+          <label>To
+            <select [(ngModel)]="toH" (change)="windowChanged()">
+              @for (h of hours; track h) {
+                <option [ngValue]="h">{{ pad(h) }}:00</option>
+              }
+            </select>
+          </label>
+          <label>Seats
+            <input type="number" min="1" [(ngModel)]="seats" />
+          </label>
         </div>
-        <button class="primary" [disabled]="busy()" (click)="book()">
-          {{ busy() ? 'Booking...' : 'Reserve' }}
-        </button>
-      </section>
-    }
+        <label>Purpose
+          <input [(ngModel)]="purpose" placeholder="e.g. Design sprint" />
+        </label>
+      </div>
+
+      <aside class="summary">
+        <h3>Your booking</h3>
+        <div class="line"><span>Spot</span><strong>{{ selected()?.name ?? 'None selected' }}</strong></div>
+        <div class="line"><span>Date</span><strong>{{ date }}</strong></div>
+        <div class="line"><span>Duration</span><strong>{{ duration() }} h</strong></div>
+        <div class="line"><span>Seats</span><strong>{{ seats }}</strong></div>
+        <div class="line total"><span>Total</span><strong>{{ total().toFixed(3) }} TND</strong></div>
+        @if (auth.isLoggedIn()) {
+          <button class="primary wide" [disabled]="busy() || !selected()" (click)="book()">
+            {{ busy() ? 'Booking...' : 'Book now' }}
+          </button>
+        } @else {
+          <a class="primary wide link-btn" routerLink="/login">Log in to book</a>
+        }
+      </aside>
+    </section>
   `,
 })
 export class CatalogueComponent {
   private api = inject(ApiService);
   readonly auth = inject(AuthService);
+  readonly hours = HOURS;
 
   resources = signal<Resource[]>([]);
+  seatsFree = signal<Record<number, number>>({});
   selected = signal<Resource | null>(null);
-  slots = signal<BookingView[]>([]);
-  freeNow = signal<number | null>(null);
+  slotsToday = signal<BookingView[]>([]);
+  typeFilter = signal('ALL');
   message = signal('');
   isError = signal(false);
   busy = signal(false);
 
-  query = signal('');
-  typeFilter = signal('ALL');
-  onlyActive = signal(false);
+  date = todayString();
+  fromH = 9;
+  toH = 11;
+  seats = 1;
+  purpose = '';
 
   types = computed(() => [...new Set(this.resources().map(r => r.type))].sort());
 
-  visible = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    const type = this.typeFilter();
-    const only = this.onlyActive();
-    return this.resources().filter(r =>
-      (type === 'ALL' || r.type === type) &&
-      (!only || r.status === 'ACTIVE') &&
-      (!q || r.name.toLowerCase().includes(q) || (r.location ?? '').toLowerCase().includes(q)),
-    );
-  });
+  plan = computed(() =>
+    this.resources()
+      .filter(r => this.typeFilter() === 'ALL' || r.type === this.typeFilter())
+      .slice(0, SLOTS.length)
+      .map((r, i) => ({ r, n: i + 1, x: SLOTS[i].x, y: SLOTS[i].y })),
+  );
 
-  start = '';
-  end = '';
-  purpose = '';
-  seats = 1;
+  freeCount = computed(() => this.resources().filter(r => this.stateOf(r) === 'free').length);
 
   constructor() {
     timer(0, 5000)
       .pipe(takeUntilDestroyed())
-      .subscribe(() => {
-        this.api.resources().subscribe({
-          next: list => this.resources.set(list),
-          error: e => this.say(errorText(e), true),
-        });
-        const current = this.selected();
-        if (current) this.loadSlots(current.id);
-      });
+      .subscribe(() => this.load());
   }
 
-  icon(type: string): string {
-    return ICONS[type] ?? ICONS['OTHER'];
+  pad(n: number): string {
+    return pad(n);
   }
 
   label(type: string): string {
@@ -164,53 +211,59 @@ export class CatalogueComponent {
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
-  count(type: string): number {
-    return this.resources().filter(r => r.type === type).length;
+  duration(): number {
+    return Math.max(0, this.toH - this.fromH);
   }
 
-  onSearch(event: Event): void {
-    this.query.set((event.target as HTMLInputElement).value);
+  total(): number {
+    const r = this.selected();
+    return r ? (r.pricePerHour ?? 0) * this.duration() * Math.max(1, Number(this.seats) || 1) : 0;
   }
 
-  toggleActive(event: Event): void {
-    this.onlyActive.set((event.target as HTMLInputElement).checked);
+  stateOf(r: Resource): 'free' | 'taken' | 'selected' {
+    if (this.selected()?.id === r.id) return 'selected';
+    const free = this.seatsFree()[r.id];
+    if (r.status !== 'ACTIVE' || free === 0) return 'taken';
+    return 'free';
   }
 
-  clearFilters(): void {
-    this.query.set('');
-    this.typeFilter.set('ALL');
-    this.onlyActive.set(false);
+  freeSeatsOf(r: Resource): number | string {
+    const v = this.seatsFree()[r.id];
+    return v === undefined ? '-' : v;
   }
 
   select(r: Resource): void {
     this.selected.set(r);
-    this.slots.set([]);
-    this.say('');
+    this.say(this.stateOf(r) === 'taken' ? 'This spot has no free seats for the chosen time.' : '', true);
     this.loadSlots(r.id);
-    setTimeout(() => document.getElementById('booking')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+  }
+
+  windowChanged(): void {
+    this.refreshSeats();
+    const current = this.selected();
+    if (current) this.loadSlots(current.id);
   }
 
   book(): void {
     const r = this.selected();
-    if (!r) return;
-    if (!this.start || !this.end) return this.say('Choose both a start and an end time.', true);
-    const s = new Date(this.start);
-    const e = new Date(this.end);
-    if (e <= s) return this.say('The end time must be after the start time.', true);
-    if (s < new Date()) return this.say('The start time must be in the future.', true);
+    if (!r) return this.say('Pick a spot on the plan first.', true);
+    if (this.toH <= this.fromH) return this.say('The end hour must be after the start hour.', true);
+    const start = this.startIso();
+    if (new Date(start) < new Date()) return this.say('That time has already passed.', true);
 
     this.busy.set(true);
     this.api.book({
       resourceId: r.id,
-      startTime: s.toISOString(),
-      endTime: e.toISOString(),
+      startTime: start,
+      endTime: this.endIso(),
       purpose: this.purpose,
-      seats: this.seats,
+      seats: Number(this.seats),
     }).subscribe({
       next: b => {
         this.busy.set(false);
         this.purpose = '';
-        this.say(`Reservation #${b.id} confirmed for ${r.name}.`);
+        this.say(`Booking #${b.id} confirmed at ${r.name}. Enjoy the canopy.`);
+        this.refreshSeats();
         this.loadSlots(r.id);
       },
       error: err => {
@@ -220,18 +273,50 @@ export class CatalogueComponent {
     });
   }
 
-  private loadSlots(resourceId: number): void {
-    const from = new Date();
-    const to = new Date();
-    to.setDate(to.getDate() + 30);
-    const hourLater = new Date(from.getTime() + 3600000);
-    this.api.freeSeats(resourceId, from.toISOString(), hourLater.toISOString()).subscribe({
-      next: r => this.freeNow.set(r.freeSeats),
-      error: () => this.freeNow.set(null),
+  private startIso(): string {
+    return new Date(`${this.date}T${pad(this.fromH)}:00`).toISOString();
+  }
+
+  private endIso(): string {
+    return new Date(`${this.date}T${pad(this.toH)}:00`).toISOString();
+  }
+
+  private load(): void {
+    this.api.resources().subscribe({
+      next: list => {
+        this.resources.set(list);
+        this.refreshSeats();
+        const current = this.selected();
+        if (current) this.loadSlots(current.id);
+      },
+      error: e => this.say(errorText(e), true),
     });
-    this.api.resourceBookings(resourceId, from.toISOString(), to.toISOString()).subscribe({
-      next: list => this.slots.set(list),
-      error: () => this.slots.set([]),
+  }
+
+  private refreshSeats(): void {
+    const list = this.resources();
+    if (list.length === 0 || this.toH <= this.fromH) return;
+    const s = this.startIso();
+    const e = this.endIso();
+    forkJoin(list.map(r =>
+      this.api.freeSeats(r.id, s, e).pipe(
+        map(x => ({ id: r.id, free: x.freeSeats })),
+        catchError(() => of({ id: r.id, free: 0 })),
+      ),
+    )).subscribe(rows => {
+      const next: Record<number, number> = {};
+      for (const row of rows) next[row.id] = row.free;
+      this.seatsFree.set(next);
+    });
+  }
+
+  private loadSlots(id: number): void {
+    const from = new Date(`${this.date}T00:00:00`);
+    const to = new Date(from);
+    to.setDate(to.getDate() + 1);
+    this.api.resourceBookings(id, from.toISOString(), to.toISOString()).subscribe({
+      next: list => this.slotsToday.set(list),
+      error: () => this.slotsToday.set([]),
     });
   }
 

@@ -52,3 +52,8 @@ ALTER TABLE reservations DROP CONSTRAINT IF EXISTS no_double_booking;
 -- Only rows still holding ADMINISTRATION are touched, so this is effectively one-time.
 UPDATE users SET category = 'OWNER', role = 'ADMIN' WHERE category = 'ADMINISTRATION';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS university_email VARCHAR(255);
+-- Coworking vocabulary: migrate the old test types, then add the TND price per hour.
+UPDATE resources SET type = 'HOT_DESK'       WHERE type = 'COMPUTER';
+UPDATE resources SET type = 'PRIVATE_OFFICE' WHERE type = 'LABORATORY';
+UPDATE resources SET type = 'EVENT_SPACE'    WHERE type IN ('PROJECTOR', 'OTHER');
+ALTER TABLE resources ADD COLUMN IF NOT EXISTS price_per_hour NUMERIC(10,3) NOT NULL DEFAULT 0;

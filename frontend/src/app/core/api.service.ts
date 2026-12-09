@@ -34,12 +34,12 @@ export class ApiService {
     return this.http.get<BookingView[]>(`/api/reservations/by-resource/${id}`, { params: { from, to } });
   }
 
-  book(body: { resourceId: number; startTime: string; endTime: string; purpose: string; seats?: number }) {
-    return this.http.post<Reservation>('/api/reservations', body);
-  }
-
   freeSeats(resourceId: number, start: string, end: string) {
     return this.http.get<{ freeSeats: number }>('/api/reservations/free-seats', { params: { resourceId, start, end } });
+  }
+
+  book(body: { resourceId: number; startTime: string; endTime: string; purpose: string; seats?: number }) {
+    return this.http.post<Reservation>('/api/reservations', body);
   }
 
   cancel(id: number) {
