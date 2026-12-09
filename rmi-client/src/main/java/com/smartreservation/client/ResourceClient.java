@@ -34,6 +34,10 @@ public final class ResourceClient {
         return stub.call(s -> s.update(resourceId, command));
     }
 
+    public void delete(long resourceId) throws SrmsException {
+        stub.call(s -> { s.delete(resourceId); return null; });
+    }
+
     public ResourceDto setStatus(long resourceId, ResourceStatus status) throws SrmsException {
         return stub.call(s -> s.setStatus(resourceId, status));
     }

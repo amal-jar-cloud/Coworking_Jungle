@@ -19,5 +19,7 @@ public interface ResourceRemoteService extends Remote {
 
     ResourceDto update(long resourceId, ResourceUpsertCommand command) throws RemoteException, SrmsException;
 
+    void delete(long resourceId) throws RemoteException, SrmsException;
+
     ResourceDto setStatus(long resourceId, ResourceStatus status) throws RemoteException, SrmsException;
 }

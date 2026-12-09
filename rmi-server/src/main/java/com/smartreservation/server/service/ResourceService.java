@@ -7,6 +7,7 @@ import com.smartreservation.common.enums.ResourceStatus;
 import com.smartreservation.common.enums.ResourceType;
 import com.smartreservation.common.exception.InvalidRequestException;
 import com.smartreservation.common.exception.ResourceNotFoundException;
+import com.smartreservation.common.exception.ResourceUnavailableException;
 import com.smartreservation.common.exception.SrmsException;
 import com.smartreservation.server.db.Database;
 import java.math.BigDecimal;
@@ -120,6 +121,31 @@ public class ResourceService {
             throw dbError(e);
         }
         return getById(id);
+    }
+
+    /** Deletes a workspace that has no bookings. A workspace with bookings must be retired instead. */
+    public void delete(long id) throws SrmsException {
+        try (Connection conn = Database.connect()) {
+            try (PreparedStatement check = conn.prepareStatement(
+                    "SELECT count(*) FROM reservations WHERE resource_id = ?")) {
+                check.setLong(1, id);
+                try (ResultSet rs = check.executeQuery()) {
+                    rs.next();
+                    if (rs.getLong(1) > 0) {
+                        throw new ResourceUnavailableException("Workspace " + id
+                                + " has bookings and cannot be deleted; retire it instead");
+                    }
+                }
+            }
+            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM resources WHERE id = ?")) {
+                ps.setLong(1, id);
+                if (ps.executeUpdate() == 0) {
+                    throw new ResourceNotFoundException("Resource " + id + " does not exist");
+                }
+            }
+        } catch (SQLException e) {
+            throw dbError(e);
+        }
     }
 
     private static void validate(ResourceUpsertCommand cmd) throws InvalidRequestException {

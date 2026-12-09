@@ -40,6 +40,11 @@ public class ResourceRemoteServiceImpl implements ResourceRemoteService {
     }
 
     @Override
+    public void delete(long resourceId) throws SrmsException {
+        resources.delete(resourceId);
+    }
+
+    @Override
     public ResourceDto setStatus(long resourceId, ResourceStatus status) throws SrmsException {
         return resources.setStatus(resourceId, status);
     }

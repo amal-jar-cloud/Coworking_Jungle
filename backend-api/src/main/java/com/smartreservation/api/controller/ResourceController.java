@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -62,6 +63,13 @@ public class ResourceController {
                               HttpServletRequest http) throws SrmsException {
         AuthenticatedUser.from(http).requireAdmin();
         return resources.update(id, request.toCommand());
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable long id, HttpServletRequest http) throws SrmsException {
+        AuthenticatedUser.from(http).requireAdmin();
+        resources.delete(id);
     }
 
     @PatchMapping("/{id}/status")
