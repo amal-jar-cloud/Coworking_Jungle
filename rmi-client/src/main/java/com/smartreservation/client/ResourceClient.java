@@ -1,5 +1,6 @@
 package com.smartreservation.client;
 
+import com.smartreservation.common.dto.AmenityDto;
 import com.smartreservation.common.dto.ResourceDto;
 import com.smartreservation.common.dto.ResourceSearchCriteria;
 import com.smartreservation.common.dto.ResourceUpsertCommand;
@@ -40,5 +41,17 @@ public final class ResourceClient {
 
     public ResourceDto setStatus(long resourceId, ResourceStatus status) throws SrmsException {
         return stub.call(s -> s.setStatus(resourceId, status));
+    }
+
+    public List<AmenityDto> listAmenities() throws SrmsException {
+        return stub.call(s -> s.listAmenities());
+    }
+
+    public List<AmenityDto> amenitiesOf(long resourceId) throws SrmsException {
+        return stub.call(s -> s.amenitiesOf(resourceId));
+    }
+
+    public void setAmenities(long resourceId, List<Long> amenityIds) throws SrmsException {
+        stub.call(s -> { s.setAmenities(resourceId, amenityIds); return null; });
     }
 }

@@ -57,3 +57,30 @@ UPDATE resources SET type = 'HOT_DESK'       WHERE type = 'COMPUTER';
 UPDATE resources SET type = 'PRIVATE_OFFICE' WHERE type = 'LABORATORY';
 UPDATE resources SET type = 'EVENT_SPACE'    WHERE type IN ('PROJECTOR', 'OTHER');
 ALTER TABLE resources ADD COLUMN IF NOT EXISTS price_per_hour NUMERIC(10,3) NOT NULL DEFAULT 0;
+-- Amenities: things a workspace offers. price is an add-on price in TND (0 means included).
+CREATE TABLE IF NOT EXISTS amenities (
+    id    BIGSERIAL PRIMARY KEY,
+    name  VARCHAR(100) NOT NULL UNIQUE,
+    price NUMERIC(10,3) NOT NULL DEFAULT 0,
+    icon  VARCHAR(40)
+);
+
+CREATE TABLE IF NOT EXISTS resource_amenities (
+    resource_id BIGINT NOT NULL REFERENCES resources (id) ON DELETE CASCADE,
+    amenity_id  BIGINT NOT NULL REFERENCES amenities (id) ON DELETE CASCADE,
+    PRIMARY KEY (resource_id, amenity_id)
+);
+
+INSERT INTO amenities (name, price, icon) VALUES
+    ('Wi-Fi', 0, 'wifi'),
+    ('Coffee break', 5, 'coffee'),
+    ('Monitor', 3, 'monitor'),
+    ('Wardrobe', 2, 'wardrobe'),
+    ('Gym access', 0, 'gym'),
+    ('Pool access', 0, 'pool')
+ON CONFLICT (name) DO NOTHING;
+
+-- Wi-Fi is included in every workspace.
+INSERT INTO resource_amenities (resource_id, amenity_id)
+SELECT r.id, a.id FROM resources r JOIN amenities a ON a.name = 'Wi-Fi'
+ON CONFLICT DO NOTHING;
