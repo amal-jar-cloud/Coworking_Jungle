@@ -1,108 +1,65 @@
 # Coworking Jungle
 
-> **Origin of the code.** The reservation core (RMI services, JNDI lookup, JMS durable events, PostgreSQL with seat-based capacity) and the Spring Boot gateway were developed earlier in my portfolio project and are reused here as the foundation. The SOAP booking service, the XML/XSD/XPath layer, the Swing interface and the coworking redesign are developed for this course.
+Application répartie de réservation d'espaces de coworking : postes de travail (hot desk), bureaux privés, salles de réunion et espaces événementiels. Les membres réservent un créneau, voient quels services sont inclus ou payants, et paient en dinars tunisiens (TND).
 
-A distributed reservation system for shared workspaces: hot desks, private offices, meeting rooms, phone booths and event spaces. Members book a place for a time slot, see who else is using a resource, and get live notifications. Administrators manage the catalogue and see every booking.
+Projet réalisé dans le cadre du mini-projet « Services orientés XML, SOAP et REST ».
 
-Built as a university Distributed Systems project, with a focus on real distributed communication rather than libraries that are only listed.
-
-## Technologies and where they are used
-
-| Technology | Role in the system | Where to look |
-|---|---|---|
-| **Java RMI** | Synchronous calls from the gateway to the core service (bookings, resources, users) | `common/.../rmi`, `rmi-server/.../server/rmi`, `rmi-client` |
-| **JNDI** | Looks up RMI services in the registry, and JMS connection factory and topic | `rmi-client/RmiServiceLocator`, `messaging/JmsResources` |
-| **JMS (Apache ActiveMQ Artemis)** | Asynchronous events on the topic `ReservationEvents`, with a durable subscriber | `messaging`, `notification-service` |
-| **PostgreSQL + JDBC** | Storage, with row locks for concurrency | `rmi-server/.../server/service`, `schema.sql` |
-| **Spring Boot 4** | REST gateway, validation, error mapping | `backend-api` |
-| **JWT + BCrypt** | Authentication and password hashing | `backend-api/.../security` |
-| **Angular 21** | Web interface: catalogue, dashboard, bookings, admin | `frontend` |
-| **Docker Compose** | PostgreSQL and Artemis, started with one command | `infra/docker-compose.yml` |
-| **GitHub Actions** | Build and unit tests on every push | `.github/workflows/ci.yml` |
+> **Origine du code.** Le cœur de réservation (services RMI, recherche JNDI, événements JMS durables, PostgreSQL avec capacité en sièges) et la passerelle Spring Boot ont été développés auparavant dans un projet personnel et sont réutilisés ici comme base. Le service SOAP de réservation, la couche XML/XSD/XPath, l'interface, la charte graphique et les règles de catégories ont été développés pour ce cours.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph Browser
-        UI[Angular app :4200]
-    end
+| Composant | Technologie | Rôle | Port |
+|---|---|---|---|
+| Interface web | Angular 21 | Parcours membre et catalogue | 4200 |
+| Passerelle REST | Spring Boot 4, JWT | API JSON pour le navigateur | 8080 |
+| Service SOAP | JAX-WS, JAXB | Contrat WSDL pour la réservation | 8090 |
+| Cœur de service | RMI, JNDI, JDBC | Règles métier, verrous, capacité | 1099 / 1100 |
+| Notifications | JMS (Artemis) | Événements durables | 61616 |
+| Base de données | PostgreSQL 17 | Stockage | 5432 |
+| Export XML | JAXB, XSD, XPath | Export et validation des réservations | n/a |
 
-    subgraph Gateway
-        API[backend-api<br/>Spring Boot :8080<br/>REST, JWT, BCrypt]
-    end
+Le service SOAP et la passerelle REST appellent le cœur par RMI, localisé par JNDI. Le cœur publie chaque réservation confirmée sur un topic JMS après validation en base.
 
-    subgraph Core
-        RMI[rmi-server<br/>RMI registry :1099<br/>services :1100]
-        DB[(PostgreSQL :5432)]
-    end
+## Prérequis
 
-    subgraph Messaging
-        BROKER[[Artemis broker :61616<br/>topic ReservationEvents]]
-        NOTIF[notification-service<br/>durable subscriber]
-    end
+- JDK 17, Maven (ou celui fourni par IntelliJ)
+- Docker, dans une machine virtuelle Linux ou sur l'hôte
+- Node.js 22 ou plus récent, pour l'interface
+- IntelliJ IDEA (recommandé)
 
-    UI -- "REST / JSON + Bearer token" --> API
-    API -- "RMI, located by JNDI" --> RMI
-    RMI -- "JDBC, row locks" --> DB
-    RMI -- "JMS publish after commit<br/>(JNDI: ConnectionFactory, Topic)" --> BROKER
-    BROKER -- "durable subscription" --> NOTIF
-    BROKER -- "durable subscription" --> API
-```
+## Installation
 
-**Synchronous (RMI and REST):** every request that needs an answer now, such as booking, cancelling or listing.
-**Asynchronous (JMS):** facts that happened, such as "reservation created" or "cancelled". The core does not wait for subscribers, and a subscriber that is offline gets its events when it returns.
-
-## Key design decisions
-
-- **Capacity is enforced in the core, under a row lock.** A booking locks its resource row, sums the seats already booked for the period, and is refused if the request does not fit. Twenty concurrent requests for a one-seat room produce exactly one booking. The test `ReservationConcurrencyTest` proves this.
-- **Clients never send their identity.** The user comes from the signed JWT. A booking request cannot name another user.
-- **Sign-up always creates a `USER`.** Administrators are promoted by the system operator, because a role that anyone can choose is not a role.
-- **Privacy in bookings.** Every member sees when a resource is taken. The booker's name and purpose are shown only to the owner and to administrators.
-- **Events are published after the database commit**, so no subscriber ever sees a booking that was rolled back.
-- **Concurrency-safe services.** RMI calls run on a thread pool. Services hold no mutable state, and each call uses its own connection and transaction.
-- **Failures are explicit.** Business errors cross RMI as checked exceptions and become HTTP 409, 404 or 400. An unreachable core becomes HTTP 503, and the gateway drops its cached stub so it finds the service again after a restart.
-
-## Repository layout
-
-| Module | Purpose |
-|---|---|
-| `common` | Shared contract: DTOs, enums, exceptions, RMI interfaces, JMS event. No Spring. |
-| `messaging` | JNDI lookup of JMS resources, publisher, durable subscriber |
-| `rmi-server` | Core service: RMI objects, JDBC services, schema, concurrency test |
-| `rmi-client` | JNDI locator, stub cache, facades used by the gateway |
-| `backend-api` | Spring Boot REST gateway with JWT security |
-| `notification-service` | Durable JMS subscriber that prints notifications |
-| `frontend` | Angular application |
-| `infra` | Docker Compose for PostgreSQL and Artemis |
-| `docs` | Demo script and extra notes |
-
-## Running the project
-
-### Prerequisites
-
-- JDK 17, Maven (IntelliJ bundles it), Docker (in a Linux VM or on the host), Node.js 22 or newer
-
-### 1. Start the infrastructure
+### 1. Infrastructure
 
 ```bash
 cd infra
-cp .env.example .env        # edit the passwords if you like
+cp .env.example .env        # modifier les mots de passe si besoin
 docker compose up -d
-docker compose ps           # postgres must be healthy
+docker compose ps           # postgres doit être « healthy »
 ```
 
-PostgreSQL listens on `5432`, and the Artemis broker on `61616`, with its console on `8161`. If the database runs in a VM, forward those ports to the host, or set `SRMS_DB_URL` to the VM address.
+### 2. Base de données
 
-### 2. Start the Java services, in this order
+Le schéma est créé automatiquement au démarrage de `RmiServerMain`. Pour charger les données de test :
 
-1. `com.smartreservation.server.RmiServerMain`: creates the schema and binds the RMI services. Expected output: `Bound reservation, resource, user and health services. JMS publisher ready.`
-2. `com.smartreservation.notification.NotificationServiceMain`: listens on the durable subscription `notification-service-sub`.
-3. `com.smartreservation.api.BackendApiApplication`: the REST gateway on port `8080`.
+```bash
+docker exec -i srms-postgres psql -U srms -d srms < scripts/test-data.sql
+docker exec -i srms-postgres psql -U srms -d srms < scripts/workspace-prices-amenities.sql
+```
 
-Environment variables with defaults: `SRMS_DB_URL`, `SRMS_DB_USER`, `SRMS_DB_PASSWORD`, `SRMS_ARTEMIS_URL`, `SRMS_ARTEMIS_USER`, `SRMS_ARTEMIS_PASSWORD`, `SRMS_RMI_HOST`, `SRMS_JWT_SECRET` (set this to a long random value outside development).
+Pour créer un administrateur (propriétaire), à exécuter par l'exploitant du système :
 
-### 3. Start the web interface
+```bash
+docker exec srms-postgres psql -U srms -d srms -c "UPDATE users SET category='OWNER', role='ADMIN' WHERE email='vous@exemple.tn';"
+```
+
+### 3. Lancement, dans cet ordre
+
+1. `com.smartreservation.server.RmiServerMain` : crée le schéma, lie les services RMI. Message attendu : `Bound reservation, resource, user and health services. JMS publisher ready.`
+2. `com.smartreservation.notification.NotificationServiceMain` : écoute l'abonnement durable.
+3. `com.smartreservation.api.BackendApiApplication` : passerelle REST sur le port 8080.
+4. `com.coworkingjungle.soap.BookingSoapServer` : service SOAP. WSDL : `http://localhost:8090/ws/booking?wsdl`.
+5. Interface :
 
 ```bash
 cd frontend
@@ -110,76 +67,79 @@ npm install
 npx ng serve --proxy-config proxy.conf.json
 ```
 
-Open `http://localhost:4200`. The proxy forwards `/api` to the gateway.
+Ouvrir `http://localhost:4200`.
 
-### 4. Build and test
+Variables d'environnement utiles : `SRMS_DB_URL`, `SRMS_DB_USER`, `SRMS_DB_PASSWORD`, `SRMS_RMI_HOST`, `SRMS_ARTEMIS_URL`, `SRMS_UNIVERSITY_DOMAIN` (par défaut `uvt.tn`), `SRMS_JWT_SECRET` (à définir hors développement).
 
-```bash
-mvn -B verify
-```
+## Services
 
-The concurrency tests need PostgreSQL. Without it they are skipped, not failed, and the output says so.
+### REST (passerelle, JSON)
 
-## Creating an administrator
-
-New accounts are always members. To make someone an administrator, run this once, as the operator of the system:
-
-```bash
-docker exec srms-postgres psql -U srms -d srms -c "UPDATE users SET role='ADMIN' WHERE email='you@example.com';"
-```
-
-The user must log out and back in, because the role is stored in the token.
-
-## API overview
-
-| Method | Path | Who | Purpose |
+| Méthode | Chemin | Accès | Description |
 |---|---|---|---|
-| POST | `/api/auth/register` | public | Create a member account (with a category) |
-| POST | `/api/auth/login` | public | Get a token |
-| GET | `/api/resources` | public | List resources (filters: type, minCapacity, location, text, status) |
-| GET | `/api/reservations/free-seats` | public | Seats free for a period |
-| GET | `/api/reservations/availability` | public | Whether any seat is free for a period |
-| POST | `/api/reservations` | member | Book (`seats` optional, default 1) |
-| GET | `/api/reservations/mine` | member | My bookings |
-| DELETE | `/api/reservations/{id}` | owner or admin | Cancel |
-| GET | `/api/reservations/by-resource/{id}` | member | Bookings of a resource, names hidden from others |
-| GET | `/api/activity` | member (own) or admin (all) | Recent bookings and cancellations |
-| GET | `/api/admin/reservations` | admin | Every booking |
-| POST, PUT, PATCH | `/api/resources...` | admin | Create, edit, change status |
+| POST | `/api/auth/register` | public | Inscription (étudiant, freelance, membre externe) |
+| POST | `/api/auth/login` | public | Obtenir un jeton |
+| GET | `/api/resources` | public | Liste des espaces (filtres possibles) |
+| GET | `/api/resources/{id}` | public | Un espace |
+| POST, PUT | `/api/resources` | administrateur | Créer, modifier |
+| DELETE | `/api/resources/{id}` | administrateur | Supprimer (refusé si l'espace a des réservations) |
+| PATCH | `/api/resources/{id}/status` | administrateur | Changer l'état |
+| GET | `/api/amenities` | public | Liste des services |
+| GET | `/api/resources/{id}/amenities` | public | Services d'un espace |
+| GET | `/api/reservations/free-seats` | public | Sièges libres sur une période |
+| POST | `/api/reservations` | membre | Réserver |
+| GET | `/api/reservations/mine` | membre | Mes réservations |
+| DELETE | `/api/reservations/{id}` | propriétaire ou administrateur | Annuler |
+| GET | `/api/reservations/by-resource/{id}` | membre | Créneaux pris (noms cachés aux autres) |
+| GET | `/api/activity` | membre (les siens) ou administrateur (tous) | Activité récente |
+| GET | `/api/admin/reservations` | administrateur | Toutes les réservations |
 
-Errors use one format: `{ status, error, message, timestamp }`.
+Codes HTTP : 201 à la création, 204 à la suppression, 400 pour une donnée invalide, 401 sans jeton, 403 sans droit, 404 si absent, 409 en cas de conflit de capacité, 503 si le cœur est indisponible.
 
-## Testing
+### SOAP (`BookingService`)
 
-| Test | What it proves |
-|---|---|
-| `SerializationRoundTripTest` | Every object crossing RMI survives Java serialization |
-| `RemoteContractTest` | Every remote method declares `RemoteException` |
-| `ReservationConcurrencyTest` | 20 threads, one single-seat room: exactly one winner |
-| `ReservationConcurrencyTest` (shared) | A 3-seat room accepts 2 seats, refuses 2 more, then accepts the last seat |
+Opérations : `createBooking`, `cancelBooking`, `getFreeSeats`. Les erreurs sont des `BookingFault` avec un code : `CAPACITY_EXCEEDED`, `RESOURCE_NOT_FOUND`, `USER_NOT_FOUND`, `INVALID_REQUEST`, `BOOKING_NOT_FOUND`, `FORBIDDEN`, `SERVICE_UNAVAILABLE`.
 
-Manual end-to-end checks were run with PowerShell and `curl` against the running gateway, covering login, role checks (`403` for members on admin endpoints), privacy in bookings, the `503` after the core stops and recovery after it restarts, and durable notification delivery after the subscriber was offline.
+Le client généré à partir du WSDL se trouve dans `soap-service/src/main/java/com/coworkingjungle/soap/client`. Il a été produit avec `wsimport` (outil JAX-WS).
 
-## Known limitations
+### XML
 
-These are deliberate scope decisions, and they are the first things to improve:
+```bash
+# depuis IntelliJ : XmlDemo, répertoire de travail = xml-service
+```
 
-- **Publishing is not transactional with the database commit.** If the broker is down when a booking is made, the booking is saved but its event is lost (the server logs a warning). The fix is a transactional outbox table relayed to the broker.
-- **The RMI client has no retry or timeout policy.** It drops the cached stub after a failure and reports `503`, but it does not retry the call.
-- **Updating a reservation is not implemented.** The contract method exists and returns a clear message.
-- **Continuous integration skips the database tests**, because the runner has no PostgreSQL. They run locally against the Docker database.
-- **The broker image is Artemis 2.44.0 and the client library is 2.53.0.** They work together in our tests, but the versions should be aligned.
-- **The browser stores the token in local storage.** It is acceptable for a demo, but production should use HTTP-only cookies.
-- **No notification email is sent.** The notification service composes the message and prints it. Sending email is a simulated step.
+Génère `xml-service/samples/bookings.xml`, valide le fichier contre `bookings.xsd`, rejette `invalid-bookings.xml`, puis exécute les requêtes XPath.
 
-## Future work
+## Règles métier
 
-- Transactional outbox for events
-- Retries and timeouts in the RMI client
-- Reservation update, and an admin page to promote members
-- Email delivery through the notification service
-- Calendar view and a notification bell in the interface
+- Une réservation n'est acceptée que si les sièges demandés tiennent dans la capacité restante sur la période (verrou de ligne PostgreSQL).
+- Catégories : les étudiants doivent fournir une adresse universitaire. Limite par réservation : 8 heures pour les étudiants, 8 pour les freelances, 4 pour les membres externes, 8 pour les professeurs. Fenêtre de réservation : 7 jours pour les étudiants et les membres externes, 14 pour les freelances, 30 pour les professeurs.
+- Les catégories professeur, personnel et propriétaire sont attribuées par l'exploitant, jamais à l'inscription.
+- Les membres voient quand un espace est pris, mais seuls le titulaire et l'administrateur voient le nom.
 
-## Authors
+## Tests
 
-Amal Jar El Afia (Hope), for the Distributed Systems course.
+| Critère | Commande | Résultat attendu |
+|---|---|---|
+| Tests unitaires et de concurrence | `mvn verify` | `Tests run: 3, Failures: 0` pour le cœur |
+| CRUD REST et codes HTTP | `.\scripts\crud-test.ps1` | `Result: 13 passed, 0 failed` |
+| WSDL | `http://localhost:8090/ws/booking?wsdl` | Contrat XML avec 3 opérations |
+| Client SOAP | `SoapClientDemo` | Réservation, faute `CAPACITY_EXCEEDED`, annulation |
+| XML / XSD / XPath | `XmlDemo` | `VALID` puis `INVALID`, puis résultats XPath |
+
+## Limites connues
+
+- Les services complémentaires choisis (Wi-Fi, café, moniteur) sont affichés et chiffrés dans le récapitulatif, mais ne sont pas enregistrés avec la réservation.
+- La publication d'un événement JMS n'est pas transactionnelle avec la validation en base : si le broker est indisponible, la réservation est conservée mais l'événement est perdu (un avertissement est journalisé). Un patron « outbox » corrigerait ce point.
+- Le client RMI ne fait pas de nouvelle tentative automatique ; il invalide son cache et renvoie 503.
+- La majoration de prix par catégorie est documentée mais pas encore appliquée au paiement, car le jeton ne contient pas la catégorie.
+- Le jeton est stocké dans le stockage local du navigateur, acceptable pour une démonstration.
+- Pas d'envoi de courriel réel : le service de notification compose le message et l'affiche.
+
+## Crédits
+
+Photographie aérienne de la jungle : utilisée sous la licence de son auteur (à compléter avant publication).
+
+## Auteure
+
+Hope, projet de services orientés XML, SOAP et REST.
